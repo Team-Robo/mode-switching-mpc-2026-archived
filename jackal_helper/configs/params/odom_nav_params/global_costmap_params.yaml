@@ -10,3 +10,7 @@ global_costmap:
   origin_y: -20.0
   static_map: true
   rolling_window: false
+
+  # Allow planning through unknown space
+  track_unknown_space: true
+  unknown_cost_value: 0
