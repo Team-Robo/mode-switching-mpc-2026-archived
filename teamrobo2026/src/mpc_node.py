@@ -3,9 +3,8 @@
 import sys
 import os
 
-# Add the directory containing mpc_algo_right_left.py to Python path
-script_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, script_dir)
+script_dir = os.path.dirname(os.path.abspath(__file__)) # this is the directory of the script
+sys.path.insert(0, script_dir) # add the script directory to the sys.path
 
 import casadi
 import rospy

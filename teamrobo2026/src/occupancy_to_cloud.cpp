@@ -184,7 +184,7 @@ public:
         
         // Create point cloud
         sensor_msgs::PointCloud2 pointcloud;
-        pointcloud.header.frame_id = "/odom";
+        pointcloud.header.frame_id = "odom";
         pointcloud.header.stamp = ros::Time::now();
         pointcloud.height = 1;
         pointcloud.is_dense = false;

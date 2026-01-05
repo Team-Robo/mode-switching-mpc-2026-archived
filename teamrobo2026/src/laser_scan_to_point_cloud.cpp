@@ -67,7 +67,7 @@ public:
         
         // Create output point cloud
         sensor_msgs::PointCloud2 output_cloud;
-        output_cloud.header.frame_id = "/odom";
+        output_cloud.header.frame_id = "odom";
         output_cloud.header.stamp = ros::Time::now();
         output_cloud.height = 1;
         output_cloud.is_dense = false;
