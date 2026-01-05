@@ -120,6 +120,38 @@ A successful run should print the episode status (collided/succeeded/timeout) an
 >
 >Navigation timeout with time 100.0000 (s)
 
+## Run Simulations (NMPC Setup)
+
+### Prerequisites Installation
+
+1. **Acados Installation**  
+   Follow the official installation guide:  
+   https://docs.acados.org/installation/index.html
+
+2. **Python Interface Installation**  
+   Set up the Python interface:  
+   https://docs.acados.org/python_interface/index.html
+
+### Setup and Execution
+
+#### Configure Acados MPC
+```bash
+# Navigate to the script directory
+cd mode-switching-mpc-2026/teamrobo2026/script
+
+# Run the setup script
+./setup_acados_mpc.sh
+
+# Return to the workspace
+cd ~/jackal_ws  # or your appropriate workspace path
+
+# Source the setup file
+source devel/setup.sh
+
+# Start the simulation with RVIZ
+python3 run_rviz_auto_start.py --world_idx 0
+```
+
 ## Test your own navigation stack
 We currently don't provide a lot of instructions or a standard API for implementing the navigation stack, but we might add more in this section depending on people's feedback. If you are new to the ROS or mobile robot navigation, we suggest checking [move_base](http://wiki.ros.org/move_base) which provides basic interface to manipulate a robot.
 

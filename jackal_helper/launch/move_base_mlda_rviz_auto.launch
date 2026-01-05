@@ -61,6 +61,6 @@
     </node>
     <node pkg="teamrobo2026" type="laser_scan_to_point_cloud_node" name="laser_scan_to_point_cloud"></node>
     <node pkg="teamrobo2026" type="occupancy_to_cloud_node" name="map_to_cloud"></node>
-    <node pkg="teamrobo2026" type="mpc_node.py" name="teamrobo2026" output="screen"></node>
+    <node pkg="teamrobo2026" type="mpc_node" name="teamrobo2026" output="screen"></node>
     <node type="rviz" name="rviz" pkg="rviz" args="-d $(find jackal_helper)/launch/config_file.rviz" />
 </launch>
