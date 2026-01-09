@@ -22,11 +22,18 @@ if [ -z "$ACADOS_SOURCE_DIR" ]; then
     echo "Then set the environment variable:"
     echo "  export ACADOS_SOURCE_DIR=\"\$HOME/acados\""
     echo "  echo 'export ACADOS_SOURCE_DIR=\"\$HOME/acados\"' >> ~/.bashrc"
+    echo "  export LD_LIBRARY_PATH=\"\$ACADOS_SOURCE_DIR/lib:\$LD_LIBRARY_PATH\""
+    echo "  echo 'export LD_LIBRARY_PATH=\"\$ACADOS_SOURCE_DIR/lib:\$LD_LIBRARY_PATH\"' >> ~/.bashrc"
     echo ""
     exit 1
 fi
 
 echo "Found ACADOS at: $ACADOS_SOURCE_DIR"
+echo ""
+
+# Set library path for ACADOS
+export LD_LIBRARY_PATH=$HOME/acados/lib:$LD_LIBRARY_PATH
+echo "Set LD_LIBRARY_PATH to include ACADOS libraries"
 echo ""
 
 # Check Python dependencies
@@ -44,6 +51,15 @@ if [ $? -ne 0 ]; then
 fi
 
 echo "Python dependencies OK"
+echo ""
+
+# Ensure compatible tera renderer is installed
+echo "Downloading compatible tera renderer..."
+python3 - << EOF
+from acados_template import get_tera
+get_tera(tera_version='0.0.34', force_download=True)
+EOF
+echo "Tera renderer ready"
 echo ""
 
 # Generate ACADOS solver code

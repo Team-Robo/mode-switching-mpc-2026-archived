@@ -149,20 +149,13 @@ if(ACADOS_INSTALL_DIR)
     add_executable(mpc_node 
         src/mpc_node.cpp
     )
-    target_link_libraries(mpc_node
-        ${catkin_LIBRARIES}
-        ${ACADOS_LIBRARIES}
-        m  # Math library
-    )
-    add_dependencies(mpc_node 
-        ${${PROJECT_NAME}_EXPORTED_TARGETS} 
-        ${catkin_EXPORTED_TARGETS}
-    )
     
     # Add generated ACADOS code as a library if exists
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/c_generated_code/acados_solver_jackal_diff_drive.c")
+        # Build the ACADOS solver library from source
         add_library(acados_solver_lib STATIC
             c_generated_code/acados_solver_jackal_diff_drive.c
+            c_generated_code/acados_sim_solver_jackal_diff_drive.c
             c_generated_code/jackal_diff_drive_model/jackal_diff_drive_expl_ode_fun.c
             c_generated_code/jackal_diff_drive_model/jackal_diff_drive_expl_vde_forw.c
             c_generated_code/jackal_diff_drive_model/jackal_diff_drive_expl_vde_adj.c
@@ -172,10 +165,26 @@ if(ACADOS_INSTALL_DIR)
         target_include_directories(acados_solver_lib PUBLIC
             ${ACADOS_INCLUDE_DIRS}
         )
-        target_link_libraries(mpc_node acados_solver_lib)
+        
+        target_link_libraries(mpc_node
+            acados_solver_lib
+            ${catkin_LIBRARIES}
+            ${ACADOS_LIBRARIES}
+            m  # Math library
+        )
     else()
         message(WARNING "ACADOS generated code not found. Please run generate_acados_solver.py first.")
+        target_link_libraries(mpc_node
+            ${catkin_LIBRARIES}
+            ${ACADOS_LIBRARIES}
+            m  # Math library
+        )
     endif()
+    
+    add_dependencies(mpc_node 
+        ${${PROJECT_NAME}_EXPORTED_TARGETS} 
+        ${catkin_EXPORTED_TARGETS}
+    )
 else()
     message(WARNING "ACADOS not configured. MPC node will not be built.")
 endif()

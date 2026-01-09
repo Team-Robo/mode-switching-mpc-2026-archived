@@ -1,7 +1,26 @@
 {
-    "acados_include_path": "/home/dy2004/acados/include",
-    "acados_lib_path": "/home/dy2004/acados/lib",
-    "code_export_directory": "/home/dy2004/jackal_ws/src/mode-switching-mpc-2026/teamrobo2026/script/c_generated_code",
+    "code_gen_opts": {
+        "acados_include_path": "/home/dy2004/acados/include",
+        "acados_lib_path": "/home/dy2004/acados/lib",
+        "acados_link_libs": {
+            "clarabel": "",
+            "daqp": "",
+            "hpmpc": "",
+            "ooqp": "",
+            "openmp": "",
+            "osqp": "",
+            "qpdunes": "",
+            "qpoases": "-lqpOASES_e"
+        },
+        "code_export_directory": "/home/dy2004/jackal_ws/src/mode-switching-mpc-2026/teamrobo2026/script/c_generated_code",
+        "cython_include_dirs": [
+            "/home/dy2004/.local/lib/python3.8/site-packages/numpy/core/include",
+            "/usr/include/python3.8"
+        ],
+        "json_file": "acados_ocp.json",
+        "os": "unix",
+        "shared_lib_ext": ".so"
+    },
     "constraints": {
         "C": [],
         "C_e": [],
@@ -564,10 +583,6 @@
         "zu_0": [],
         "zu_e": []
     },
-    "cython_include_dirs": [
-        "/home/dy2004/.local/lib/python3.8/site-packages/numpy/core/include",
-        "/usr/include/python3.8"
-    ],
     "dims": {
         "N": 10,
         "n_global_data": 0,
@@ -620,7 +635,6 @@
         "jackal_diff_drive_constraints/jackal_diff_drive_constr_h_fun_jac_uxt_zt.c",
         "jackal_diff_drive_constraints/jackal_diff_drive_constr_h_fun.c"
     ],
-    "json_file": "acados_ocp.json",
     "model": {
         "con_h_expr": "SX([(vr+vl), ((vr-vl)/0.37558)])",
         "con_h_expr_0": [],
@@ -705,7 +719,6 @@
     "parameter_values": [],
     "problem_class": "OCP",
     "ros_opts": null,
-    "shared_lib_ext": ".so",
     "simulink_opts": null,
     "solver_options": {
         "N_horizon": 10,
