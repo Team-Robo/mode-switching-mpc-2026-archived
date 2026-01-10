@@ -9,12 +9,13 @@ namespace mpc_controller {
 MPCNode::MPCNode(ros::NodeHandle& nh, ros::NodeHandle& nh_private)
     : nh_(nh), nh_private_(nh_private),
       acados_ocp_capsule_(nullptr),
-      N_(10), nx_(5), nu_(2), rate_(10.0),
+      N_(25), nx_(5), nu_(2), rate_(20.0),
       v_max_indiv_(1.0), v_min_indiv_(-1.0),
       v_max_total_(1.0), v_min_total_(-1.0),
       a_max_(1.0), w_max_(0.8), w_min_(-0.8),
       mode_(ControlMode::SAFE),
       v_opt_(0.0), w_opt_(0.0),
+      reverse_mode_(false),
       weight_velocity_ref_(0.1), weight_position_error_(5.0),
       weight_acceleration_(1.0), v_ref_(0.8) {
     
@@ -193,6 +194,58 @@ double MPCNode::diffAngle(double a1, double a2) {
     return diff;
 }
 
+bool MPCNode::checkReversalNeeded(const std::vector<double>& theta_ref,
+                                   double current_theta) {
+    // Check if more than 50% of trajectory points require reversal
+    // (angle difference > pi/2 from current heading)
+    if (theta_ref.empty()) return false;
+    
+    int count = 0;
+    int length = std::min(static_cast<int>(theta_ref.size()), N_);
+    
+    for (int i = 1; i < length; ++i) {
+        if (diffAngle(current_theta, theta_ref[i]) > M_PI / 2.0) {
+            count++;
+        }
+    }
+    
+    return (static_cast<double>(count) / length) > 0.5;
+}
+
+std::vector<double> MPCNode::computeReverseThetaRef(const std::vector<double>& x_ref,
+                                                     const std::vector<double>& y_ref,
+                                                     double current_theta) {
+    // Compute reversed theta references by looking at path backwards
+    // (from point i to point i-1 instead of i to i+1)
+    std::vector<double> reverse_theta;
+    
+    if (x_ref.size() < 2) {
+        return reverse_theta;
+    }
+    
+    double center_heading = current_theta;
+    
+    for (size_t i = 0; i < std::min(static_cast<size_t>(N_), x_ref.size() - 1); ++i) {
+        // Compute angle from current point to previous point (reversed direction)
+        double dx = x_ref[i] - x_ref[i + 1];
+        double dy = y_ref[i] - y_ref[i + 1];
+        double theta = std::atan2(dy, dx);
+        
+        // Preprocess to keep angle continuous
+        double theta_preprocessed = headingPreprocess(center_heading, theta);
+        reverse_theta.push_back(theta_preprocessed);
+        
+        center_heading = theta_preprocessed;
+    }
+    
+    // Add one more element for terminal reference
+    if (!reverse_theta.empty()) {
+        reverse_theta.push_back(reverse_theta.back());
+    }
+    
+    return reverse_theta;
+}
+
 void MPCNode::findClosestPoint(const std::vector<double>& x_ref,
                                const std::vector<double>& y_ref,
                                double curr_x, double curr_y,
@@ -219,7 +272,7 @@ bool MPCNode::solveOCP(const std::vector<double>& x_ref,
                        const std::vector<double>& obs_x,
                        const std::vector<double>& obs_y) {
     
-    // Set initial state constraint
+    // Set initial state constraint (x0 = current_state)
     ocp_nlp_constraints_model_set(nlp_config_, nlp_dims_, nlp_in_, nlp_out_, 0, 
                                   "lbx", (void*)current_state.data());
     ocp_nlp_constraints_model_set(nlp_config_, nlp_dims_, nlp_in_, nlp_out_, 0, 
@@ -260,19 +313,33 @@ bool MPCNode::solveOCP(const std::vector<double>& x_ref,
         display_text_ = "OBSTACLE";
     }
     
+    // Check if reversal is needed (only in CAREFUL mode, similar to Python)
+    reverse_mode_ = false;
+    std::vector<double> effective_theta_ref = theta_ref;
+    
+    if (mode_ == ControlMode::CAREFUL && checkReversalNeeded(theta_ref, current_state[2])) {
+        reverse_mode_ = true;
+        reverse_theta_ref_ = computeReverseThetaRef(x_ref, y_ref, current_state[2]);
+        effective_theta_ref = reverse_theta_ref_;
+        display_text_ = "REVERSING";
+        ROS_INFO("Reversal mode activated");
+    }
+    
     // Set reference trajectory for each stage
     for (int i = 0; i < N_; ++i) {
         int ref_idx = std::min(i, static_cast<int>(x_ref.size()) - 1);
+        int theta_ref_idx = std::min(i, static_cast<int>(effective_theta_ref.size()) - 1);
         
         // Reference state: [x, y, theta, vr, vl]
-        double v_des = (v_ref_ + v_ref_) / 2.0;  // desired velocity
+        // In reverse mode, use negative reference velocity
+        double v_des = reverse_mode_ ? -v_ref_ : v_ref_;
         double vr_ref = v_des;
         double vl_ref = v_des;
         
         double y_ref_stage[7];  // nx + nu = 5 + 2
         y_ref_stage[0] = x_ref[ref_idx];
         y_ref_stage[1] = y_ref[ref_idx];
-        y_ref_stage[2] = theta_ref[ref_idx];
+        y_ref_stage[2] = effective_theta_ref[theta_ref_idx];
         y_ref_stage[3] = vr_ref;
         y_ref_stage[4] = vl_ref;
         y_ref_stage[5] = 0.0;  // ar reference (0)
@@ -283,10 +350,11 @@ bool MPCNode::solveOCP(const std::vector<double>& x_ref,
     
     // Set terminal reference
     int terminal_idx = std::min(N_ - 1, static_cast<int>(x_ref.size()) - 1);
+    int terminal_theta_idx = std::min(N_ - 1, static_cast<int>(effective_theta_ref.size()) - 1);
     double y_ref_e[5];  // nx
     y_ref_e[0] = x_ref[terminal_idx];
     y_ref_e[1] = y_ref[terminal_idx];
-    y_ref_e[2] = theta_ref[terminal_idx];
+    y_ref_e[2] = effective_theta_ref[terminal_theta_idx];
     y_ref_e[3] = 0.0;
     y_ref_e[4] = 0.0;
     ocp_nlp_cost_model_set(nlp_config_, nlp_dims_, nlp_in_, N_, "yref", y_ref_e);
@@ -299,12 +367,11 @@ bool MPCNode::solveOCP(const std::vector<double>& x_ref,
         return false;
     }
     
-    // Get optimal control (from stage 1, not 0)
+    // Get optimal control from stage 0 (first control to apply)
     double u_opt[2];
-    ocp_nlp_out_get(nlp_config_, nlp_dims_, nlp_out_, 1, "u", u_opt);
+    ocp_nlp_out_get(nlp_config_, nlp_dims_, nlp_out_, 0, "u", u_opt);
     
-    // Convert wheel accelerations to v and omega for next state prediction
-    // But we actually want the wheel velocities at stage 1
+    // Get predicted state at stage 1 for the resulting wheel velocities
     double x_opt[5];
     ocp_nlp_out_get(nlp_config_, nlp_dims_, nlp_out_, 1, "x", x_opt);
     
@@ -368,15 +435,23 @@ void MPCNode::publishMarker() {
     marker.scale.z = 0.2;
     
     marker.color.a = 1.0;
-    if (mode_ == ControlMode::SAFE) {
+    if (reverse_mode_) {
+        // Blue for reversal mode
+        marker.color.r = 0.0;
+        marker.color.g = 0.0;
+        marker.color.b = 1.0;
+    } else if (mode_ == ControlMode::SAFE) {
+        // Green for safe mode
         marker.color.r = 0.0;
         marker.color.g = 1.0;
         marker.color.b = 0.0;
     } else if (mode_ == ControlMode::OBSTACLE) {
+        // Yellow for obstacle mode
         marker.color.r = 1.0;
         marker.color.g = 1.0;
         marker.color.b = 0.0;
     } else {
+        // Red for careful mode
         marker.color.r = 1.0;
         marker.color.g = 0.0;
         marker.color.b = 0.0;
@@ -458,10 +533,10 @@ int main(int argc, char** argv) {
     
     mpc_controller::MPCNode mpc_node(nh, nh_private);
     
-    ros::Rate rate(10);  // 10 Hz
+    ros::Rate rate(20);  // 20 Hz
     ros::Duration(1.0).sleep();  // Initial sleep
     
-    ROS_INFO("Non-Linear MPC Node running with ACADOS");
+    ROS_INFO("Non-Linear MPC Node running with ACADOS (N=25, 20Hz)");
     
     while (ros::ok()) {
         ros::spinOnce();

@@ -64,7 +64,7 @@
 #define JACKAL_DIFF_DRIVE_NY0    7
 #define JACKAL_DIFF_DRIVE_NY     7
 #define JACKAL_DIFF_DRIVE_NYN    5
-#define JACKAL_DIFF_DRIVE_N      10
+#define JACKAL_DIFF_DRIVE_N      25
 #define JACKAL_DIFF_DRIVE_NH     2
 #define JACKAL_DIFF_DRIVE_NHN    0
 #define JACKAL_DIFF_DRIVE_NH0    0

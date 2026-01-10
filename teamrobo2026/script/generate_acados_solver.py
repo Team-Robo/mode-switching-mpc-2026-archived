@@ -73,10 +73,10 @@ def setup_acados_ocp():
     # Dimensions
     nx = 5  # state dimension
     nu = 2  # control dimension
-    N = 10  # prediction horizon
+    N = 25  # prediction horizon (increased for better planning)
     
-    # Time horizon
-    Tf = 1.0  # [s]
+    # Time horizon (2.5s with N=25 gives dt=0.1s per step)
+    Tf = 2.5  # [s]
     ocp.solver_options.tf = Tf
     
     # Cost matrices
@@ -146,10 +146,10 @@ def setup_acados_ocp():
     ocp.solver_options.qp_solver = 'PARTIAL_CONDENSING_HPIPM'
     ocp.solver_options.hessian_approx = 'GAUSS_NEWTON'
     ocp.solver_options.integrator_type = 'ERK'  # Explicit Runge-Kutta
-    ocp.solver_options.nlp_solver_type = 'SQP_RTI'  # Real-time iteration
-    ocp.solver_options.nlp_solver_max_iter = 100
-    ocp.solver_options.qp_solver_iter_max = 50
-    ocp.solver_options.tol = 1e-4
+    ocp.solver_options.nlp_solver_type = 'SQP_RTI'  # Real-time iteration (best for i3 CPU)
+    ocp.solver_options.nlp_solver_max_iter = 1  # RTI uses 1 iteration per call
+    ocp.solver_options.qp_solver_iter_max = 20  # Reduced for i3 CPU
+    ocp.solver_options.tol = 1e-3  # Slightly relaxed tolerance for speed
     
     # Code generation options
     ocp.code_export_directory = 'c_generated_code'

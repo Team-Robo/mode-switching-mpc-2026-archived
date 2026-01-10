@@ -94,6 +94,13 @@ private:
                          double curr_x, double curr_y,
                          int& min_idx);
     
+    // Reversal detection and handling
+    bool checkReversalNeeded(const std::vector<double>& theta_ref,
+                             double current_theta);
+    std::vector<double> computeReverseThetaRef(const std::vector<double>& x_ref,
+                                                const std::vector<double>& y_ref,
+                                                double current_theta);
+    
     // Robot parameters
     static constexpr double WHEELBASE = 0.37558;  // Distance between wheels [m]
     static constexpr double COLLISION_DIST = 0.37;
@@ -137,6 +144,10 @@ private:
     // Optimal controls
     double v_opt_;
     double w_opt_;
+    
+    // Reversal state
+    bool reverse_mode_;
+    std::vector<double> reverse_theta_ref_;
     
     // Previous solution for warm start
     std::vector<double> previous_solution_;

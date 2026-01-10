@@ -146,7 +146,7 @@ ocp_cython_o: ocp_cython_c
 	-I $(INCLUDE_PATH)/blasfeo/include/ \
 	-I $(INCLUDE_PATH)/hpipm/include/ \
 	-I $(INCLUDE_PATH) \
-	-I /home/dy2004/.local/lib/python3.8/site-packages/numpy/core/include \
+	-I /home/dy2004/jackal_ws/nav_challenge_py38/lib/python3.8/site-packages/numpy/core/include \
 	-I /usr/include/python3.8 \
 	acados_ocp_solver_pyx.c \
 
@@ -175,7 +175,7 @@ sim_cython_o: sim_cython_c
 	-I $(INCLUDE_PATH)/blasfeo/include/ \
 	-I $(INCLUDE_PATH)/hpipm/include/ \
 	-I $(INCLUDE_PATH) \
-	-I /home/dy2004/.local/lib/python3.8/site-packages/numpy/core/include \
+	-I /home/dy2004/jackal_ws/nav_challenge_py38/lib/python3.8/site-packages/numpy/core/include \
 	-I /usr/include/python3.8 \
 	acados_sim_solver_pyx.c \
 
