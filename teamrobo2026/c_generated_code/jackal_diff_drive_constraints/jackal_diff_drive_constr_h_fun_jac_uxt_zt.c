@@ -35,6 +35,7 @@ extern "C" {
 #define casadi_s2 CASADI_PREFIX(s2)
 #define casadi_s3 CASADI_PREFIX(s3)
 #define casadi_s4 CASADI_PREFIX(s4)
+#define casadi_s5 CASADI_PREFIX(s5)
 
 /* Symbol visibility in DLLs */
 #ifndef CASADI_SYMBOL_EXPORT
@@ -54,12 +55,13 @@ extern "C" {
 static const casadi_int casadi_s0[3] = {5, 1, 1};
 static const casadi_int casadi_s1[3] = {2, 1, 1};
 static const casadi_int casadi_s2[3] = {0, 1, 1};
-static const casadi_int casadi_s3[9] = 
+static const casadi_int casadi_s3[3] = {37, 1, 1};
+static const casadi_int casadi_s4[9] = 
   {7, 2, 0, 2, 4, 5, 6, 5,
   6};
-static const casadi_int casadi_s4[3] = {2, 0, 1};
+static const casadi_int casadi_s5[3] = {2, 0, 1};
 
-/* jackal_diff_drive_constr_h_fun_jac_uxt_zt:(i0[5],i1[2],i2[0],i3[0])->(o0[2],o1[7x2,4nz],o2[2x0]) */
+/* jackal_diff_drive_constr_h_fun_jac_uxt_zt:(i0[5],i1[2],i2[0],i3[37])->(o0[2],o1[7x2,4nz],o2[2x0]) */
 static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem) {
   casadi_real a0, a1, a2;
   a0=arg[0]? arg[0][3] : 0;
@@ -142,7 +144,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* jackal_diff_drive_constr_h_fun_jac_uxt_zt
     case 0: return casadi_s0;
     case 1: return casadi_s1;
     case 2: return casadi_s2;
-    case 3: return casadi_s2;
+    case 3: return casadi_s3;
     default: return 0;
   }
 }
@@ -150,8 +152,8 @@ CASADI_SYMBOL_EXPORT const casadi_int* jackal_diff_drive_constr_h_fun_jac_uxt_zt
 CASADI_SYMBOL_EXPORT const casadi_int* jackal_diff_drive_constr_h_fun_jac_uxt_zt_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s1;
-    case 1: return casadi_s3;
-    case 2: return casadi_s4;
+    case 1: return casadi_s4;
+    case 2: return casadi_s5;
     default: return 0;
   }
 }

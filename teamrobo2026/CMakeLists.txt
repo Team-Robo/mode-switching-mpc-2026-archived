@@ -161,7 +161,17 @@ if(ACADOS_INSTALL_DIR)
             c_generated_code/jackal_diff_drive_model/jackal_diff_drive_expl_vde_adj.c
             c_generated_code/jackal_diff_drive_constraints/jackal_diff_drive_constr_h_fun.c
             c_generated_code/jackal_diff_drive_constraints/jackal_diff_drive_constr_h_fun_jac_uxt_zt.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_0_fun.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_0_fun_jac.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_0_fun_jac_hess.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_fun.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_fun_jac.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_fun_jac_hess.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_e_fun.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_e_fun_jac.c
+            c_generated_code/jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_e_fun_jac_hess.c
         )
+
         target_include_directories(acados_solver_lib PUBLIC
             ${ACADOS_INCLUDE_DIRS}
         )

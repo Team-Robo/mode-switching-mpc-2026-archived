@@ -48,6 +48,15 @@ OCP_SRC=
 
 OCP_SRC+= jackal_diff_drive_constraints/jackal_diff_drive_constr_h_fun_jac_uxt_zt.c
 OCP_SRC+= jackal_diff_drive_constraints/jackal_diff_drive_constr_h_fun.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_0_fun.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_0_fun_jac_hess.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_0_fun_jac.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_fun.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_fun_jac_hess.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_fun_jac.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_e_fun.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_e_fun_jac_hess.c
+OCP_SRC+= jackal_diff_drive_cost/jackal_diff_drive_cost_ext_cost_e_fun_jac.c
 
 OCP_SRC+= acados_solver_jackal_diff_drive.c
 
@@ -146,7 +155,7 @@ ocp_cython_o: ocp_cython_c
 	-I $(INCLUDE_PATH)/blasfeo/include/ \
 	-I $(INCLUDE_PATH)/hpipm/include/ \
 	-I $(INCLUDE_PATH) \
-	-I /home/dy2004/jackal_ws/nav_challenge_py38/lib/python3.8/site-packages/numpy/core/include \
+	-I /home/dy2004/nav_challenge_py38/lib/python3.8/site-packages/numpy/core/include \
 	-I /usr/include/python3.8 \
 	acados_ocp_solver_pyx.c \
 
@@ -175,7 +184,7 @@ sim_cython_o: sim_cython_c
 	-I $(INCLUDE_PATH)/blasfeo/include/ \
 	-I $(INCLUDE_PATH)/hpipm/include/ \
 	-I $(INCLUDE_PATH) \
-	-I /home/dy2004/jackal_ws/nav_challenge_py38/lib/python3.8/site-packages/numpy/core/include \
+	-I /home/dy2004/nav_challenge_py38/lib/python3.8/site-packages/numpy/core/include \
 	-I /usr/include/python3.8 \
 	acados_sim_solver_pyx.c \
 

@@ -37,7 +37,7 @@
 #define JACKAL_DIFF_DRIVE_NX     5
 #define JACKAL_DIFF_DRIVE_NZ     0
 #define JACKAL_DIFF_DRIVE_NU     2
-#define JACKAL_DIFF_DRIVE_NP     0
+#define JACKAL_DIFF_DRIVE_NP     37
 
 #ifdef __cplusplus
 extern "C" {

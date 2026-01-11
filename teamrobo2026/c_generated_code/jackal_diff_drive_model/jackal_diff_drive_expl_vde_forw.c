@@ -55,9 +55,9 @@ static const casadi_int casadi_s0[3] = {5, 1, 1};
 static const casadi_int casadi_s1[3] = {5, 5, 1};
 static const casadi_int casadi_s2[3] = {5, 2, 1};
 static const casadi_int casadi_s3[3] = {2, 1, 1};
-static const casadi_int casadi_s4[3] = {0, 1, 1};
+static const casadi_int casadi_s4[3] = {37, 1, 1};
 
-/* jackal_diff_drive_expl_vde_forw:(i0[5],i1[5x5],i2[5x2],i3[2],i4[0])->(o0[5],o1[5x5],o2[5x2]) */
+/* jackal_diff_drive_expl_vde_forw:(i0[5],i1[5x5],i2[5x2],i3[2],i4[37])->(o0[5],o1[5x5],o2[5x2]) */
 static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem) {
   casadi_real a00, a01, a02, a03, a04, a05, a06, a07, a08, a09, a10, a11;
   a00=arg[0]? arg[0][3] : 0;

@@ -7,7 +7,7 @@ Control: [ar, al] (2 controls - accelerations of right and left wheels)
 
 from acados_template import AcadosOcp, AcadosOcpSolver, AcadosModel
 import numpy as np
-from casadi import SX, vertcat, sin, cos
+from casadi import SX, vertcat, sin, cos, sqrt, fmax, fmin, if_else, vertcat, dot
 
 
 def export_robot_model():
@@ -50,6 +50,58 @@ def export_robot_model():
     # Implicit dynamics: f_impl = x_dot - f(x, u)
     f_impl = x_dot - f_expl
     
+    # Obstacle avoidance parameters (max 10 obstacles)
+    max_obs = 10
+    obs_x = SX.sym('obs_x', max_obs)  # obstacle x positions
+    obs_y = SX.sym('obs_y', max_obs)  # obstacle y positions
+    obs_active = SX.sym('obs_active', max_obs)  # 1 if active, 0 if not
+    
+    # Obstacle cost function
+    obs_cost = 0.0
+    collision_radius = 0.37  # Robot collision radius
+    obs_range = 1.0  # Detection range
+    
+    # obstacle avoidance cost calculation
+    for i in range(max_obs):
+        # Distance from robot to obstacle
+        dx = x - obs_x[i]
+        dy = y - obs_y[i]
+        dist = sqrt(dx**2 + dy**2 + 1e-6)  # Add small value for numerical stability
+        
+        # Tiered penalty based on distance
+        # dist < 0.05m: collision detected, return large cost
+        cost_collision = 1e6
+        
+        # 0.05m <= dist < 0.1m: +300
+        cost_very_close = 300.0
+        
+        # 0.1m <= dist < 1m: obs_range - dist + 1/dist
+        cost_close = obs_range - dist + 1.0/(dist + 1e-3)
+        
+        # dist >= 1m: 0
+        cost_far = 0.0
+        
+        # Conditional cost assignment using CasADi if_else
+        single_obs_cost = if_else(
+            dist < 0.05,
+            cost_collision,
+            if_else(
+                dist < 0.1,
+                cost_very_close,
+                if_else(
+                    dist < obs_range,
+                    cost_close,
+                    cost_far
+                )
+            )
+        )
+        
+        # Only add cost if obstacle is active
+        obs_cost += obs_active[i] * single_obs_cost
+    
+    # Combine all parameters
+    p = vertcat(obs_x, obs_y, obs_active)
+    
     # Create ACADOS model
     model = AcadosModel()
     model.name = model_name
@@ -58,8 +110,9 @@ def export_robot_model():
     model.u = control
     model.f_impl_expr = f_impl
     model.f_expl_expr = f_expl
+    model.p = p  # Parameters for obstacle positions
     
-    return model, L
+    return model, L, obs_cost
 
 
 def setup_acados_ocp():
@@ -67,7 +120,7 @@ def setup_acados_ocp():
     ocp = AcadosOcp()
     
     # Export model
-    model, L = export_robot_model()
+    model, L, obs_cost_expr = export_robot_model()
     ocp.model = model
     
     # Dimensions
@@ -87,27 +140,37 @@ def setup_acados_ocp():
     # Terminal cost
     Q_e = np.diag([5.0, 5.0, 1.0, 0.0, 0.0])
     
-    # Set cost
-    ocp.cost.cost_type = 'LINEAR_LS'
-    ocp.cost.cost_type_e = 'LINEAR_LS'
+    # Set cost - use EXTERNAL to combine tracking and obstacle costs
+    ocp.cost.cost_type = 'EXTERNAL'
+    ocp.cost.cost_type_e = 'EXTERNAL'
     
-    # Stage cost
-    ocp.cost.W = np.block([[Q, np.zeros((nx, nu))],
-                            [np.zeros((nu, nx)), R]])
+    x = model.x
+    u = model.u
+    p = model.p
     
-    ny = nx + nu  # output dimension
-    ocp.cost.Vx = np.zeros((ny, nx))
-    ocp.cost.Vx[:nx, :nx] = np.eye(nx)
-    ocp.cost.Vu = np.zeros((ny, nu))
-    ocp.cost.Vu[nx:, :] = np.eye(nu)
+    # Tracking cost (quadratic)
+    # Reference will be passed as part of parameters
+    x_ref = SX.sym('x_ref', nx)
+    u_ref = SX.sym('u_ref', nu)
     
-    # Reference (will be set online)
-    ocp.cost.yref = np.zeros(ny)
+    tracking_cost = 0.5 * dot(x - x_ref, Q @ (x - x_ref)) + 0.5 * dot(u - u_ref, R @ (u - u_ref))
     
-    # Terminal cost
-    ocp.cost.W_e = Q_e
-    ocp.cost.Vx_e = np.eye(nx)
-    ocp.cost.yref_e = np.zeros(nx)
+    # Total stage cost = tracking + obstacles
+    total_cost = tracking_cost + obs_cost_expr
+    
+    # Update parameter vector to include references
+    ocp.model.p = vertcat(p, x_ref, u_ref)
+    
+    ocp.model.cost_expr_ext_cost = total_cost
+    
+    # Terminal cost (tracking only, no obstacle cost at terminal)
+    terminal_tracking_cost = 0.5 * dot(x - x_ref, Q_e @ (x - x_ref))
+    ocp.model.cost_expr_ext_cost_e = terminal_tracking_cost
+    
+    # Set parameter dimensions
+    max_obs = 10
+    n_params = max_obs * 3 + nx + nu  # obs_x, obs_y, obs_active, x_ref, u_ref
+    ocp.parameter_values = np.zeros(n_params)
     
     # Constraints
     # State constraints (only for vr and vl)
@@ -125,8 +188,7 @@ def setup_acados_ocp():
     # omega = (vr - vl) / L should be in [w_min, w_max]
     v_max_total = 0.8
     w_max = 0.8
-    
-    from casadi import SX, vertcat
+
     x = model.x
     h_expr = vertcat(
         x[3] + x[4],  # vr + vl
@@ -153,6 +215,13 @@ def setup_acados_ocp():
     
     # Code generation options
     ocp.code_export_directory = 'c_generated_code'
+    
+    # Note: Parameter vector layout (total: 30 + 5 + 2 = 37 values)
+    # [0:10]   - obs_x (10 obstacles)
+    # [10:20]  - obs_y (10 obstacles)
+    # [20:30]  - obs_active (10 obstacles)
+    # [30:35]  - x_ref (5 state references)
+    # [35:37]  - u_ref (2 control references)
     
     return ocp
 

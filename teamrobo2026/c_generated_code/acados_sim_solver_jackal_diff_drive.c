@@ -180,6 +180,13 @@ int jackal_diff_drive_acados_sim_create(jackal_diff_drive_sim_solver_capsule * c
     capsule->acados_sim_mem = jackal_diff_drive_sim_solver->mem;
 
 
+    /* initialize parameter values */
+    double* p = calloc(np, sizeof(double));
+    
+
+    jackal_diff_drive_acados_sim_update_params(capsule, p, np);
+    free(p);
+
 
     /* initialize input */
     // x

@@ -6,6 +6,9 @@
 
 namespace mpc_controller {
 
+// Define static const member
+constexpr int MPCNode::MAX_OBSTACLES;
+
 MPCNode::MPCNode(ros::NodeHandle& nh, ros::NodeHandle& nh_private)
     : nh_(nh), nh_private_(nh_private),
       acados_ocp_capsule_(nullptr),
@@ -278,6 +281,24 @@ bool MPCNode::solveOCP(const std::vector<double>& x_ref,
     ocp_nlp_constraints_model_set(nlp_config_, nlp_dims_, nlp_in_, nlp_out_, 0, 
                                   "ubx", (void*)current_state.data());
     
+    // Prepare obstacle parameters (max 10 obstacles)
+    double p[37];  // 10*3 (obstacles) + 5 (x_ref) + 2 (u_ref)
+    
+    // Initialize all obstacles as inactive
+    for (int i = 0; i < MAX_OBSTACLES; ++i) {
+        p[i] = 0.0;                    // obs_x[i]
+        p[MAX_OBSTACLES + i] = 0.0;    // obs_y[i]
+        p[2*MAX_OBSTACLES + i] = 0.0;  // obs_active[i]
+    }
+    
+    // Set active obstacles (limit to MAX_OBSTACLES)
+    int n_obs = std::min(static_cast<int>(obs_x.size()), MAX_OBSTACLES);
+    for (int i = 0; i < n_obs; ++i) {
+        p[i] = obs_x[i];                    // obs_x[i]
+        p[MAX_OBSTACLES + i] = obs_y[i];    // obs_y[i]
+        p[2*MAX_OBSTACLES + i] = 1.0;       // obs_active[i] = 1 (active)
+    }
+    
     // Determine control mode based on obstacles
     bool has_close_obstacles = false;
     if (!obs_x.empty()) {
@@ -327,37 +348,37 @@ bool MPCNode::solveOCP(const std::vector<double>& x_ref,
     
     // Set reference trajectory for each stage
     for (int i = 0; i < N_; ++i) {
-        int ref_idx = std::min(i, static_cast<int>(x_ref.size()) - 1);
-        int theta_ref_idx = std::min(i, static_cast<int>(effective_theta_ref.size()) - 1);
+        int idx = std::min(i, static_cast<int>(x_ref.size()) - 1);
+        int theta_idx = std::min(i, static_cast<int>(effective_theta_ref.size()) - 1);
         
-        // Reference state: [x, y, theta, vr, vl]
-        // In reverse mode, use negative reference velocity
-        double v_des = reverse_mode_ ? -v_ref_ : v_ref_;
-        double vr_ref = v_des;
-        double vl_ref = v_des;
+        // State reference [x, y, theta, vr, vl]
+        p[30] = x_ref[idx];              // x_ref
+        p[31] = y_ref[idx];              // y_ref
+        p[32] = effective_theta_ref[theta_idx];  // theta_ref
+        p[33] = 0.0;                     // vr_ref (target wheel velocities)
+        p[34] = 0.0;                     // vl_ref
         
-        double y_ref_stage[7];  // nx + nu = 5 + 2
-        y_ref_stage[0] = x_ref[ref_idx];
-        y_ref_stage[1] = y_ref[ref_idx];
-        y_ref_stage[2] = effective_theta_ref[theta_ref_idx];
-        y_ref_stage[3] = vr_ref;
-        y_ref_stage[4] = vl_ref;
-        y_ref_stage[5] = 0.0;  // ar reference (0)
-        y_ref_stage[6] = 0.0;  // al reference (0)
+        // Control reference [ar, al] (prefer smooth control, close to zero acceleration)
+        p[35] = 0.0;  // ar_ref
+        p[36] = 0.0;  // al_ref
         
-        ocp_nlp_cost_model_set(nlp_config_, nlp_dims_, nlp_in_, i, "yref", y_ref_stage);
+        // Set parameters for this stage
+        jackal_diff_drive_acados_update_params(acados_ocp_capsule_, i, p, 37);
     }
     
-    // Set terminal reference
+    // Set terminal reference (stage N)
     int terminal_idx = std::min(N_ - 1, static_cast<int>(x_ref.size()) - 1);
     int terminal_theta_idx = std::min(N_ - 1, static_cast<int>(effective_theta_ref.size()) - 1);
-    double y_ref_e[5];  // nx
-    y_ref_e[0] = x_ref[terminal_idx];
-    y_ref_e[1] = y_ref[terminal_idx];
-    y_ref_e[2] = effective_theta_ref[terminal_theta_idx];
-    y_ref_e[3] = 0.0;
-    y_ref_e[4] = 0.0;
-    ocp_nlp_cost_model_set(nlp_config_, nlp_dims_, nlp_in_, N_, "yref", y_ref_e);
+    
+    p[30] = x_ref[terminal_idx];
+    p[31] = y_ref[terminal_idx];
+    p[32] = effective_theta_ref[terminal_theta_idx];
+    p[33] = 0.0;  // vr_ref
+    p[34] = 0.0;  // vl_ref
+    p[35] = 0.0;  // ar_ref (not used in terminal cost)
+    p[36] = 0.0;  // al_ref (not used in terminal cost)
+    
+    jackal_diff_drive_acados_update_params(acados_ocp_capsule_, N_, p, 37);
     
     // Solve OCP
     int status = jackal_diff_drive_acados_solve(acados_ocp_capsule_);

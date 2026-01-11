@@ -39,7 +39,7 @@
 #define JACKAL_DIFF_DRIVE_NX     5
 #define JACKAL_DIFF_DRIVE_NZ     0
 #define JACKAL_DIFF_DRIVE_NU     2
-#define JACKAL_DIFF_DRIVE_NP     0
+#define JACKAL_DIFF_DRIVE_NP     37
 #define JACKAL_DIFF_DRIVE_NP_GLOBAL     0
 #define JACKAL_DIFF_DRIVE_NBX    2
 #define JACKAL_DIFF_DRIVE_NBX0   5
@@ -61,9 +61,9 @@
 #define JACKAL_DIFF_DRIVE_NG     0
 #define JACKAL_DIFF_DRIVE_NBXN   0
 #define JACKAL_DIFF_DRIVE_NGN    0
-#define JACKAL_DIFF_DRIVE_NY0    7
-#define JACKAL_DIFF_DRIVE_NY     7
-#define JACKAL_DIFF_DRIVE_NYN    5
+#define JACKAL_DIFF_DRIVE_NY0    0
+#define JACKAL_DIFF_DRIVE_NY     0
+#define JACKAL_DIFF_DRIVE_NYN    0
 #define JACKAL_DIFF_DRIVE_N      25
 #define JACKAL_DIFF_DRIVE_NH     2
 #define JACKAL_DIFF_DRIVE_NHN    0
@@ -108,8 +108,24 @@ typedef struct jackal_diff_drive_solver_capsule
 
     // cost
 
+    external_function_external_param_casadi *ext_cost_fun;
+    external_function_external_param_casadi *ext_cost_fun_jac;
+    external_function_external_param_casadi *ext_cost_fun_jac_hess;
 
 
+
+
+
+    external_function_external_param_casadi ext_cost_0_fun;
+    external_function_external_param_casadi ext_cost_0_fun_jac;
+    external_function_external_param_casadi ext_cost_0_fun_jac_hess;
+
+
+
+
+    external_function_external_param_casadi ext_cost_e_fun;
+    external_function_external_param_casadi ext_cost_e_fun_jac;
+    external_function_external_param_casadi ext_cost_e_fun_jac_hess;
 
 
 

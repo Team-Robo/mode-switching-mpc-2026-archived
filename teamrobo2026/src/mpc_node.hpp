@@ -14,6 +14,8 @@
 #include <string>
 #include <cmath>
 #include <memory>
+#include <numeric>
+#include <algorithm>
 
 // ACADOS interface
 extern "C" {
@@ -105,6 +107,7 @@ private:
     static constexpr double WHEELBASE = 0.37558;  // Distance between wheels [m]
     static constexpr double COLLISION_DIST = 0.37;
     static constexpr double SAFE_DISTANCE = 0.5;
+    static constexpr int MAX_OBSTACLES = 10;  // Maximum number of obstacles in cost function
     
     // Velocity limits
     double v_max_indiv_;
